@@ -81,3 +81,6 @@ if not df.empty:
     df["Total"] = df.sum(axis=1)
     df = df.sort_values(by="Total", ascending=False).reset_index()
     st.write(df)
+
+    #print(15749859-12500000)
+    
