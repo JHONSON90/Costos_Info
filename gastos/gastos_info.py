@@ -7,9 +7,8 @@ import time
 import plotly.express as px
 import plotly.graph_objects as go
 
-# Create a connection object.
+# ── Conexión ──────────────────────────────────────────────────────────────────
 conn = st.connection("gsheets", type=GSheetsConnection)
-
 
 try:
     gastos = conn.read(worksheet="Gastos", ttl=0)
@@ -23,82 +22,121 @@ except Exception as e:
     placeholder.error(f"Traceback: {traceback.format_exc()}")
     placeholder.empty()
 
+st.title("💰 Gastos Generales")
 
-st.title("Gastos")
-
+# ── Centros de costo ──────────────────────────────────────────────────────────
 centros = pd.read_excel("centros_costo.xlsx")
-#Index(['Etiquetas de fila', 'TITULO', 'UNIDAD FUNCIONAL'], dtype='object')
+centros = centros.rename(columns={"Etiquetas de fila": "NOMB SUBC"})
 
 gastos.columns = gastos.columns.str.strip()
-
-#Cambiar el nombre de la columna SALDO_MOV. por SALDO_MOV
-centros = centros.rename(columns={"Etiquetas de fila": "NOMB SUBC"})
 gastos = gastos.rename(columns={"SALDO MOV.": "SALDO"})
 
-#Cambiar formatos y valores
 gastos["FECHA"] = pd.to_datetime(gastos["FECHA"], format="%Y/%m/%d")
-gastos["SALDO"] = pd.to_numeric(gastos["SALDO"], errors='coerce')
-gastos["SALDO"] = gastos["SALDO"].fillna(0)
+gastos["SALDO"] = pd.to_numeric(gastos["SALDO"], errors="coerce").fillna(0)
+gastos["MES"]   = gastos["FECHA"].dt.month
+gastos["ANOS"]  = gastos["FECHA"].dt.year
+gastos["DIAS"]  = gastos["FECHA"].dt.day
 
-#sacar meses y años
-gastos["MES"] = gastos["FECHA"].dt.month
-gastos["ANOS"] = gastos["FECHA"].dt.year
-gastos["DIAS"] = gastos["FECHA"].dt.day
+MESES_ES = {
+    1:"Enero", 2:"Febrero", 3:"Marzo", 4:"Abril", 5:"Mayo", 6:"Junio",
+    7:"Julio", 8:"Agosto", 9:"Septiembre", 10:"Octubre", 11:"Noviembre", 12:"Diciembre",
+}
 
 combinado = pd.merge(gastos, centros, on="NOMB SUBC", how="left")
+años_disponibles = sorted(combinado["ANOS"].unique())
 
-centros_costo = combinado["UNIDAD FUNCIONAL"].unique()
+# ── Métricas dinámicas por año ────────────────────────────────────────────────
+st.subheader("📊 Indicadores por Año")
 
-data_2024 = combinado[combinado["ANOS"] == 2024]
-data_2025 = combinado[combinado["ANOS"] == 2025]
+COLORES_AÑOS = px.colors.qualitative.Bold
 
-td_2024 = data_2024.pivot_table(index="MES", values="SALDO", aggfunc="sum").reset_index()
-promedio_2024 = td_2024['SALDO'].mean()
-meses_2024 = len(td_2024['MES'].unique())
-total_2024 = td_2024['SALDO'].sum()
+# Calcular métricas para cada año disponible
+metricas_años = {}
+for año in años_disponibles:
+    d = combinado[combinado["ANOS"] == año]
+    td = d.pivot_table(index="MES", values="SALDO", aggfunc="sum").reset_index()
+    metricas_años[año] = {
+        "total":    td["SALDO"].sum(),
+        "promedio": td["SALDO"].mean(),
+        "meses":    len(td["MES"].unique()),
+        "td":       td,
+    }
 
+# Renderizar métricas en grupos de 3 columnas por año
+for i, año in enumerate(años_disponibles):
+    m    = metricas_años[año]
+    prev = años_disponibles[i-1] if i > 0 else None
+    mp   = metricas_años.get(prev, {})
 
-td_2025 = data_2025.pivot_table(index="MES", values="SALDO", aggfunc="sum").reset_index()
-promedio_2025 = td_2025['SALDO'].mean()
-total_2025 = td_2025['SALDO'].sum()
-meses_2025 = len(td_2025['MES'].unique())
+    dif_total = ((m["total"] - mp.get("total", 0)) / mp.get("total", 1)) * 100 if prev else None
+    dif_prom  = ((m["promedio"] - mp.get("promedio", 0)) / mp.get("promedio", 1)) * 100 if prev else None
 
-valor_total_2024 = promedio_2024 * meses_2025
-dif_total = ((total_2025-total_2024)/total_2024)*100
-dif_prom = ((promedio_2025-promedio_2024)/promedio_2024)*100
+    c1, c2, c3 = st.columns(3)
+    c1.metric(
+        f"Total Gastos {año}", f"${m['total']:,.0f}",
+        f"{dif_total:+.1f}%" if dif_total is not None else None,
+        border=True
+    )
+    c2.metric(
+        f"Promedio Mensual {año}", f"${m['promedio']:,.0f}",
+        f"{dif_prom:+.1f}%" if dif_prom is not None else None,
+        border=True
+    )
+    c3.metric(f"Meses medidos {año}", str(m["meses"]), border=True)
 
-data1, data2, data3,  = st.columns(3, vertical_alignment="center")
-data1.metric("Total gastos 2024", f"${total_2024.round(2):,.2f}",  border=True)
-data2.metric("Promedio gastos 2024", f"${promedio_2024.round(2):,.2f}", border=True)
-data3.metric("Meses de medicion 2024", f"{meses_2024}", border=True)
+# Aviso si no hay datos 2026
+if 2026 not in años_disponibles:
+    st.info("ℹ️ Aún no hay datos de **2026** en la hoja de Gastos. Las métricas aparecerán automáticamente cuando se agreguen.")
 
-data4, data5, data6 =st.columns(3, vertical_alignment="center")
-data4.metric("Total gastos 2025", f"${total_2025.round(2):,.2f}", f"{dif_total.round(2):,.2f}%", border=True)
-data5.metric("Promedio gastos 2025", f"${promedio_2025.round(2):,.2f}", f"{dif_prom.round(2):,.2f}%", border=True)
-data6.metric("Meses de medicion 2025", f"{meses_2025}", border=True)
+# ── Comportamiento mensual comparativo ───────────────────────────────────────
+st.subheader("📈 Comportamiento Mensual de Gastos")
 
+td_mensual = combinado.pivot_table(index=["ANOS", "MES"], values="SALDO", aggfunc="sum").reset_index()
+td_mensual["MesNombre"] = td_mensual["MES"].map(MESES_ES)
 
-st.subheader("Comportamiento mensual de los gastos")
+fig_linea = px.line(
+    td_mensual, x="MES", y="SALDO",
+    color=td_mensual["ANOS"].astype(str),
+    markers=True, line_shape="spline",
+    labels={"SALDO": "Total Gastos ($)", "MES": "Mes", "color": "Año"},
+    title="Evolución mensual de Gastos por Año",
+    color_discrete_sequence=COLORES_AÑOS,
+)
+fig_linea.update_xaxes(tickvals=list(MESES_ES.keys()), ticktext=list(MESES_ES.values()))
+st.plotly_chart(fig_linea, use_container_width=True)
 
-td_mensual = combinado.pivot_table(index=["ANOS", "MES"], values="SALDO", aggfunc="sum")
-td_mensual = td_mensual.reset_index()
+# Tabla resumen
+with st.expander("📋 Tabla comparativa mensual por año"):
+    pivot_comp = combinado.pivot_table(
+        index="MES", columns="ANOS", values="SALDO", aggfunc="sum", fill_value=0
+    )
+    pivot_comp.index = pivot_comp.index.map(MESES_ES)
+    # Agregar variación %
+    año_cols = sorted(pivot_comp.columns)
+    for j in range(1, len(año_cols)):
+        a_prev_c = año_cols[j-1]
+        a_curr_c = año_cols[j]
+        pivot_comp[f"Var% {a_prev_c}→{a_curr_c}"] = (
+            (pivot_comp[a_curr_c] - pivot_comp[a_prev_c]) / pivot_comp[a_prev_c].replace(0, np.nan) * 100
+        ).round(1)
+    st.dataframe(pivot_comp.style.format("{:,.0f}"), use_container_width=True)
 
-fig = px.line(td_mensual, x="MES", y="SALDO", color="ANOS", line_shape="spline")
-st.plotly_chart(fig, use_container_width=True)
+# ── Filtros ───────────────────────────────────────────────────────────────────
+st.subheader("🔎 Filtros del Dashboard")
 
-st.subheader("Filtros para controlar el dashboard")
+centros_costo = combinado["UNIDAD FUNCIONAL"].dropna().unique()
 
 col1, col2, col3 = st.columns(3)
-
 with col1:
-    st.multiselect("Selecciona la unidad funcional", centros_costo, key="centro_costo")
-    
+    st.multiselect("Selecciona la unidad funcional", sorted(centros_costo), key="centro_costo")
 with col2:
-    st.multiselect("Selecciona un año", gastos["ANOS"].unique(), key="anio")
-    
+    st.multiselect("Selecciona un año", sorted(gastos["ANOS"].unique()), key="anio")
 with col3:
-    st.multiselect("Selecciona un mes", gastos["MES"].unique(), key="mes")
-    
+    st.multiselect(
+        "Selecciona un mes", sorted(gastos["MES"].unique()),
+        format_func=lambda x: MESES_ES[x], key="mes"
+    )
+
 combinado_filtrado = combinado.copy()
 if st.session_state.centro_costo:
     combinado_filtrado = combinado_filtrado[combinado_filtrado["UNIDAD FUNCIONAL"].isin(st.session_state.centro_costo)]
@@ -108,44 +146,94 @@ if st.session_state.mes:
     combinado_filtrado = combinado_filtrado[combinado_filtrado["MES"].isin(st.session_state.mes)]
 
 if not combinado_filtrado.empty:
-    st.title("Gastos por centro de costo")
-    fig = px.bar(combinado_filtrado, x="TITULO", y="SALDO", color="ANOS", barmode="group")
-    st.plotly_chart(fig, use_container_width=True)
+    # ── Gastos por Unidad Funcional ───────────────────────────────────────────
+    st.subheader("🏢 Gastos por Unidad Funcional")
 
-    with st.expander("Tabla de gastos por centro de costo"):
-        td_centros = combinado_filtrado.pivot_table(index="TITULO", values="SALDO", aggfunc="sum").reset_index() 
-        st.write(td_centros)
+    uf_total = combinado_filtrado.groupby(["UNIDAD FUNCIONAL", "ANOS"])["SALDO"].sum().reset_index()
+    fig_uf = px.bar(
+        uf_total, x="UNIDAD FUNCIONAL", y="SALDO",
+        color=uf_total["ANOS"].astype(str), barmode="group",
+        labels={"SALDO": "Total ($)", "ANOS": "Año"},
+        color_discrete_sequence=COLORES_AÑOS,
+        height=500,
+    )
+    fig_uf.update_layout(xaxis_tickangle=-45)
+    st.plotly_chart(fig_uf, use_container_width=True)
 
-    st.title("Analisis de gastos por Centro de costo")
-    st.text("Si queremos verificar un centro de costo en especifico lo vamos aplicar  el siguiente filtro")
-    
-    listado_cc = combinado["TITULO"].unique()
+    # ── Gastos por Centro de Costo ────────────────────────────────────────────
+    st.subheader("📊 Gastos por Centro de Costo")
 
+    fig_cc = px.bar(
+        combinado_filtrado, x="TITULO", y="SALDO",
+        color=combinado_filtrado["ANOS"].astype(str), barmode="group",
+        labels={"SALDO": "Total ($)", "TITULO": "Centro de Costo", "color": "Año"},
+        color_discrete_sequence=COLORES_AÑOS,
+    )
+    fig_cc.update_layout(xaxis_tickangle=-45)
+    st.plotly_chart(fig_cc, use_container_width=True)
+
+    with st.expander("📋 Tabla de gastos por Centro de Costo"):
+        td_centros = combinado_filtrado.pivot_table(
+            index="TITULO", columns="ANOS", values="SALDO", aggfunc="sum", fill_value=0
+        ).reset_index()
+        st.dataframe(td_centros.style.format({c: "{:,.0f}" for c in td_centros.columns if c != "TITULO"}), use_container_width=True)
+
+    # ── Análisis detallado por CC ─────────────────────────────────────────────
+    st.subheader("🔍 Análisis Detallado por Centro de Costo")
+    listado_cc = sorted(combinado_filtrado["TITULO"].dropna().unique())
     st.multiselect("Selecciona un centro de costo", listado_cc, key="list_cc")
-    combinado_filtrado2 = combinado_filtrado.copy()
 
+    combinado_filtrado2 = combinado_filtrado.copy()
     if st.session_state.list_cc:
         combinado_filtrado2 = combinado_filtrado[combinado_filtrado["TITULO"].isin(st.session_state.list_cc)]
 
     if not combinado_filtrado2.empty:
-        st.title("Gastos por centro de costo")
-        cc_mensual = combinado_filtrado2.pivot_table(index=["ANOS", "MES"], values="SALDO", aggfunc="sum")
-        cc_mensual = cc_mensual.reset_index()
+        cc_mensual = combinado_filtrado2.pivot_table(
+            index=["ANOS", "MES"], values="SALDO", aggfunc="sum"
+        ).reset_index()
+        cc_mensual["MesNombre"] = cc_mensual["MES"].map(MESES_ES)
 
-        fig = px.line(cc_mensual, x="MES", y="SALDO", color="ANOS", line_shape="spline", title="Comportamiento del gasto por centros de costo")
-        st.plotly_chart(fig, use_container_width=True)
-        st.text("A continuacion usted podra mirar el detallado por tercero segun filtros aplicados anteriormente")
+        fig_cc2 = px.line(
+            cc_mensual, x="MES", y="SALDO",
+            color=cc_mensual["ANOS"].astype(str),
+            markers=True, line_shape="spline",
+            title="Comportamiento mensual por Centros de Costo seleccionados",
+            labels={"SALDO": "Total ($)", "MES": "Mes", "color": "Año"},
+            color_discrete_sequence=COLORES_AÑOS,
+        )
+        fig_cc2.update_xaxes(tickvals=list(MESES_ES.keys()), ticktext=list(MESES_ES.values()))
+        st.plotly_chart(fig_cc2, use_container_width=True)
 
-        with st.expander("Movimiento mensual por tercero"):
-            td_xcc = combinado_filtrado2.pivot_table(index=["NIT", "NOMBRE"], columns="MES", values="SALDO", aggfunc="sum", fill_value=0)
+        # Gráfica de área apilada
+        fig_area = px.area(
+            cc_mensual, x="MES", y="SALDO",
+            color=cc_mensual["ANOS"].astype(str),
+            line_shape="spline",
+            title="Área comparativa por Año",
+            labels={"SALDO": "Total ($)", "MES": "Mes", "color": "Año"},
+            color_discrete_sequence=COLORES_AÑOS,
+        )
+        fig_area.update_xaxes(tickvals=list(MESES_ES.keys()), ticktext=list(MESES_ES.values()))
+        st.plotly_chart(fig_area, use_container_width=True)
+
+        with st.expander("📋 Movimiento mensual por Tercero"):
+            td_xcc = combinado_filtrado2.pivot_table(
+                index=["NIT", "NOMBRE"], columns=["ANOS", "MES"], values="SALDO",
+                aggfunc="sum", fill_value=0
+            )
             td_xcc["Total"] = td_xcc.sum(axis=1)
-            td_xcc = td_xcc.reset_index()
-            st.write(td_xcc)
+            st.dataframe(td_xcc.style.format("{:,.0f}"), use_container_width=True)
 
-        st.title("Analisis por Cuenta Contable")
-        fig = px.bar(combinado_filtrado2, y="CUENTA DESCRIPCION", x="SALDO", color="ANOS", barmode="group", height=800)
-        st.plotly_chart(fig, use_container_width=True)
-        
-    
+        st.subheader("📑 Análisis por Cuenta Contable")
+        cc_cuenta = combinado_filtrado2.groupby(["CUENTA DESCRIPCION", "ANOS"])["SALDO"].sum().reset_index()
+        fig_cta = px.bar(
+            cc_cuenta, y="CUENTA DESCRIPCION", x="SALDO",
+            color=cc_cuenta["ANOS"].astype(str), barmode="group",
+            height=800, labels={"SALDO": "Total ($)", "color": "Año"},
+            title="Gastos por Cuenta Contable y Año",
+            color_discrete_sequence=COLORES_AÑOS,
+        )
+        st.plotly_chart(fig_cta, use_container_width=True)
+
 else:
-    st.write("No hay datos para mostrar")
+    st.info("No hay datos para mostrar con los filtros seleccionados.")
