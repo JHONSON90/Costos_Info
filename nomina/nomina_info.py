@@ -27,89 +27,184 @@ except Exception as e:
     placeholder.empty()
 
 # ── Tabla de corrección de centros de costo ───────────────────────────────────
-datos = {
-    "C. DE COSTOS": [
-        '101       ALMACEN','102       AUDITORIA INTER','103       CARTERA','104       CONSTRUCCIÓN',
-        '105       CONTABILIDAD','106       CONTRATACION','107       COMPRAS','108       COSTOS',
-        '109       ESTADISTICA','110       FACTURACION','111       GERENCIA GENERA','112       GERENCIAMIENTO',
-        '113       GESTION AMBIENT','114       GESTION DOCUMEN','115       HISTORIAS CLINI','116       JURIDICA',
-        '117       PAGADURIA','118       INVESTIG DESAR','119       RECURSOS HUMANO','120       SSST (INTERNO)',
-        '121       TECNOLOGIA DE I','122       SUBGERENCIA ADT','123       MANTENIMIENTO','124       ORIENTACIÓN Y V',
-        '125       SERVICIOS GENER','129       ADMISIONES','201       ATENCION AL USU','202       COORDINACION MU',
-        '207       AUDITORIA MEDIC','301       MEDICINA GENERA','302       PROMOCION Y PRE','303       CRONICOS',
-        '307       ODONTOLOGIA','308       SALUD OCUPACION','311       CITAS MEDICAS','312       EPIDEMIOLOGIA',
-        '313       PROGRAMA IAMI -','314       SALUD MENTAL','315       SEGURIDAD DEL P','316       SERVICIO FARMAC',
-        '321       TERAPIA ONCOLOG','323       ECIS PyM','324       HUMANIZACION','401       HOSPITALIZACION',
-        '402       QUIROFANO','403       UCIA','404       UCIN','407       LAVANDERIA','408       URGENCIAS',
-        'AMBULANCIA','CAMILLERO','501       LABORATORIO','502       IMAGENOLOGIA','305       MEDICINA ESPECI',
-        '101 ALMACEN','102 AUDITORIA INTER','103 CARTERA','104 CONSTRUCCIÓN','105 CONTABILIDAD',
-        '106 CONTRATACION','107 COMPRAS','108 COSTOS','109 ESTADISTICA','110 FACTURACION',
-        '111 GERENCIA GENERA','112 GERENCIAMIENTO','113 GESTION AMBIENT','114 GESTION DOCUMEN',
-        '115 HISTORIAS CLINI','116 JURIDICA','117 PAGADURIA','118 INVESTIG DESAR','119 RECURSOS HUMANO',
-        '120 SSST (INTERNO)','121 TECNOLOGIA DE I','122 SUBGERENCIA ADT','123 MANTENIMIENTO',
-        '124 ORIENTACIÓN Y V','125 SERVICIOS GENER','126 SUBGERENCIA DE','129 ADMISIONES',
-        '201 ATENCION AL USU','202 COORDINACION MU','207 AUDITORIA MEDIC','301 MEDICINA GENERA',
-        '302 PROMOCION Y PRE','303 CRONICOS','307 ODONTOLOGIA','308 SALUD OCUPACION','311 CITAS MEDICAS',
-        '312 EPIDEMIOLOGIA','314 SALUD MENTAL','315 SEGURIDAD DEL P','316 SERVICIO FARMAC',
-        '321 TERAPIA ONCOLOG','323 ECIS PyM','401 HOSPITALIZACION','402 QUIROFANO','403 UCIA',
-        '404 UCIN','407 LAVANDERIA','408 URGENCIAS','501 LABORATORIO','502 IMAGENOLOGIA',
-        '305 MEDICINA ESPECI',
-    ],
-    "CLASIFICACION": [
-        'Administrativo','Administrativo','Administrativo','Administrativo','Administrativo',
-        'Administrativo','Administrativo','Administrativo','Administrativo','Administrativo',
-        'Administrativo','Administrativo','Administrativo','Administrativo','Administrativo',
-        'Administrativo','Administrativo','Administrativo','Administrativo','Administrativo',
-        'Administrativo','Administrativo','Apoyo Asistencial','Apoyo Asistencial','Apoyo Asistencial',
-        'Apoyo Asistencial','Apoyo Asistencial','Apoyo Asistencial','Apoyo Asistencial',
-        'Consulta Externa','Consulta Externa','Consulta Externa','Consulta Externa','Consulta Externa',
-        'Apoyo Asistencial','Apoyo Asistencial','Apoyo Asistencial','Consulta Externa',
-        'Apoyo Asistencial','Apoyo Asistencial','Apoyo Terapeutico','Consulta Externa',
-        'Apoyo Asistencial','Hospitalizacion','Quirofano','Hospitalizacion','Hospitalizacion',
-        'Apoyo Asistencial','Urgencias','Apoyo Asistencial','Apoyo Asistencial',
-        'Apoyo Diagnostico','Apoyo Diagnostico','Consulta Externa',
-        'Administrativo','Administrativo','Administrativo','Administrativo','Administrativo',
-        'Administrativo','Administrativo','Administrativo','Administrativo','Administrativo',
-        'Administrativo','Administrativo','Administrativo','Administrativo','Administrativo',
-        'Administrativo','Administrativo','Administrativo','Administrativo','Administrativo',
-        'Administrativo','Administrativo','Apoyo Asistencial','Apoyo Asistencial','Apoyo Asistencial',
-        'Apoyo Asistencial','Apoyo Asistencial','Apoyo Asistencial','Apoyo Asistencial',
-        'Apoyo Asistencial','Consulta Externa','Consulta Externa','Consulta Externa','Consulta Externa',
-        'Consulta Externa','Apoyo Asistencial','Apoyo Asistencial','Consulta Externa',
-        'Apoyo Asistencial','Apoyo Asistencial','Apoyo Terapeutico','Consulta Externa',
-        'Hospitalizacion','Quirofano','Hospitalizacion','Hospitalizacion','Apoyo Asistencial',
-        'Urgencias','Apoyo Diagnostico','Apoyo Diagnostico','Consulta Externa',
-    ],
-    "C_correccion": [
-        'Almacen','Auditoria Interna','Cartera','Construccion','Contabilidad','Contratacion','Compras',
-        'Costos','Estadistica','Facturacion','Gerencia General','Gerenciamiento del SGC',
-        'Gestion Ambiental','Gestion Documental','Historias Clinicas','Juridica','Pagaduria',
-        'Investigacion, desarrollo e Innovacion','Recursos Humanos','SSST Interno',
-        'Tecnologia de la Informacion','Subgerencia Administrativa','Mantenimiento',
-        'Orientacion y Vigilancia','Servicios Generales','Admisiones','Atencion al Usuario',
-        'Coordinacion de Municipios','Auditoria Medica','Medicina General','Promocion y Mantenimiento',
-        'Cronicos','Odontologia','Salud Ocupacional','Citas Medicas','Epidemiologia','Programa IAMI',
-        'Salud Mental','Seguridad del Paciente','Servicio Farmaceutico','Terapias Oncologicas',
-        'ECIS','Humanizacion','Hospitalizacion','Quirofano','Uci Adultos','Uci Neonatal',
-        'Lavanderia','Urgencias','Ambulancia','Camilleros','Laboratorio Clinico','Imagenologia',
-        'Medicina Especializada',
-        'Almacen','Auditoria Interna','Cartera','Construccion','Contabilidad','Contratacion','Compras',
-        'Costos','Estadistica','Facturacion','Gerencia General','Gerenciamiento del SGC',
-        'Gestion Ambiental','Gestion Documental','Historias Clinicas','Juridica','Pagaduria',
-        'Investigacion, desarrollo e Innovacion','Recursos Humanos','SSST Interno',
-        'Tecnologia de la Informacion','Subgerencia Administrativa','Mantenimiento',
-        'Orientacion y Vigilancia','Servicios Generales','Subgencia de Salud','Admisiones',
-        'Atencion al Usuario','Coordinacion de Municipios','Auditoria Medica','Medicina General',
-        'Promocion y Mantenimiento','Cronicos','Odontologia','Salud Ocupacional','Citas Medicas',
-        'Epidemiologia','Salud Mental','Seguridad del Paciente','Servicio Farmaceutico',
-        'Terapias Oncologicas','ECIS','Hospitalizacion','Quirofano','Uci Adultos','Uci Neonatal',
-        'Lavanderia','Urgencias','Laboratorio Clinico','Imagenologia','Medicina Especializada',
-    ],
-}
-nuevos_cc = pd.DataFrame(datos)
+datos_cc = [
+    ('101       ALMACEN', 'Administrativo', 'Almacen'),
+    ('102       AUDITORIA INTER', 'Administrativo', 'Auditoria Interna'),
+    ('103       CARTERA', 'Administrativo', 'Cartera'),
+    ('104       CONSTRUCCIÓN', 'Administrativo', 'Construccion'),
+    ('105       CONTABILIDAD', 'Administrativo', 'Contabilidad'),
+    ('106       CONTRATACION', 'Administrativo', 'Contratacion'),
+    ('107       COMPRAS', 'Administrativo', 'Compras'),
+    ('108       COSTOS', 'Administrativo', 'Costos'),
+    ('109       ESTADISTICA', 'Administrativo', 'Estadistica'),
+    ('110       FACTURACION', 'Administrativo', 'Facturacion'),
+    ('111       GERENCIA GENERA', 'Administrativo', 'Gerencia General'),
+    ('112       GERENCIAMIENTO', 'Administrativo', 'Gerenciamiento del SGC'),
+    ('113       GESTION AMBIENT', 'Administrativo', 'Gestion Ambiental'),
+    ('114       GESTION DOCUMEN', 'Administrativo', 'Gestion Documental'),
+    ('115       HISTORIAS CLINI', 'Administrativo', 'Historias Clinicas'),
+    ('116       JURIDICA', 'Administrativo', 'Juridica'),
+    ('117       PAGADURIA', 'Administrativo', 'Pagaduria'),
+    ('118       INVESTIG DESAR', 'Administrativo', 'Investigacion, desarrollo e Innovacion'),
+    ('119       RECURSOS HUMANO', 'Administrativo', 'Recursos Humanos'),
+    ('120       SSST (INTERNO)', 'Administrativo', 'SSST Interno'),
+    ('121       TECNOLOGIA DE I', 'Administrativo', 'Tecnologia de la Informacion'),
+    ('122       SUBGERENCIA ADT', 'Administrativo', 'Subgerencia Administrativa'),
+    ('123       MANTENIMIENTO', 'Apoyo Asistencial', 'Mantenimiento'),
+    ('124       ORIENTACIÓN Y V', 'Apoyo Asistencial', 'Orientacion y Vigilancia'),
+    ('125       SERVICIOS GENER', 'Apoyo Asistencial', 'Servicios Generales'),
+    ('129       ADMISIONES', 'Apoyo Asistencial', 'Admisiones'),
+    ('201       ATENCION AL USU', 'Apoyo Asistencial', 'Atencion al Usuario'),
+    ('202       COORDINACION MU', 'Apoyo Asistencial', 'Coordinacion de Municipios'),
+    ('207       AUDITORIA MEDIC', 'Apoyo Asistencial', 'Auditoria Medica'),
+    ('301       MEDICINA GENERA', 'Consulta Externa', 'Medicina General'),
+    ('302       PROMOCION Y PRE', 'Consulta Externa', 'Promocion y Mantenimiento'),
+    ('303       CRONICOS', 'Consulta Externa', 'Cronicos'),
+    ('307       ODONTOLOGIA', 'Consulta Externa', 'Odontologia'),
+    ('308       SALUD OCUPACION', 'Consulta Externa', 'Salud Ocupacional'),
+    ('311       CITAS MEDICAS', 'Apoyo Asistencial', 'Citas Medicas'),
+    ('312       EPIDEMIOLOGIA', 'Apoyo Asistencial', 'Vigilancia Epidemiologica'),
+    ('313       PROGRAMA IAMI -', 'Apoyo Asistencial', 'Programa IAMI'),
+    ('314       SALUD MENTAL', 'Consulta Externa', 'Salud Mental'),
+    ('315       SEGURIDAD DEL P', 'Apoyo Asistencial', 'Seguridad del Paciente'),
+    ('316       SERVICIO FARMAC', 'Apoyo Asistencial', 'Servicio Farmaceutico'),
+    ('321       TERAPIA ONCOLOG', 'Apoyo Terapeutico', 'Terapias Oncologicas'),
+    ('323       ECIS PyM', 'Consulta Externa', 'ECIS'),
+    ('324       HUMANIZACION', 'Apoyo Asistencial', 'Humanizacion'),
+    ('401       HOSPITALIZACION', 'Hospitalizacion', 'Hospitalizacion'),
+    ('402       QUIROFANO', 'Quirofano', 'Quirofano'),
+    ('403       UCIA', 'Hospitalizacion', 'Uci Adultos'),
+    ('404       UCIN', 'Hospitalizacion', 'Uci Neonatal'),
+    ('407       LAVANDERIA', 'Apoyo Asistencial', 'Lavanderia'),
+    ('408       URGENCIAS', 'Urgencias', 'Urgencias'),
+    ('AMBULANCIA', 'Apoyo Asistencial', 'Ambulancia'),
+    ('CAMILLERO', 'Apoyo Asistencial', 'Camilleros'),
+    ('501       LABORATORIO', 'Apoyo Diagnostico', 'Laboratorio Clinico'),
+    ('502       IMAGENOLOGIA', 'Apoyo Diagnostico', 'Imagenologia'),
+    ('305       MEDICINA ESPECI', 'Consulta Externa', 'Medicina Especializada'),
+    ('101 ALMACEN', 'Administrativo', 'Almacen'),
+    ('102 AUDITORIA INTER', 'Administrativo', 'Auditoria Interna'),
+    ('103 CARTERA', 'Administrativo', 'Cartera'),
+    ('104 CONSTRUCCIÓN', 'Administrativo', 'Construccion'),
+    ('105 CONTABILIDAD', 'Administrativo', 'Contabilidad'),
+    ('106 CONTRATACION', 'Administrativo', 'Contratacion'),
+    ('107 COMPRAS', 'Administrativo', 'Compras'),
+    ('108 COSTOS', 'Administrativo', 'Costos'),
+    ('109 ESTADISTICA', 'Administrativo', 'Estadistica'),
+    ('110 FACTURACION', 'Administrativo', 'Facturacion'),
+    ('111 GERENCIA GENERA', 'Administrativo', 'Gerencia General'),
+    ('112 GERENCIAMIENTO', 'Administrativo', 'Gerenciamiento del SGC'),
+    ('113 GESTION AMBIENT', 'Administrativo', 'Gestion Ambiental'),
+    ('114 GESTION DOCUMEN', 'Administrativo', 'Gestion Documental'),
+    ('115 HISTORIAS CLINI', 'Administrativo', 'Historias Clinicas'),
+    ('116 JURIDICA', 'Administrativo', 'Juridica'),
+    ('117 PAGADURIA', 'Administrativo', 'Pagaduria'),
+    ('118 INVESTIG DESAR', 'Administrativo', 'Investigacion, desarrollo e Innovacion'),
+    ('119 RECURSOS HUMANO', 'Administrativo', 'Recursos Humanos'),
+    ('120 SSST (INTERNO)', 'Administrativo', 'SSST Interno'),
+    ('121 TECNOLOGIA DE I', 'Administrativo', 'Tecnologia de la Informacion'),
+    ('122 SUBGERENCIA ADT', 'Administrativo', 'Subgerencia Administrativa'),
+    ('123 MANTENIMIENTO', 'Apoyo Asistencial', 'Mantenimiento'),
+    ('124 ORIENTACIÓN Y V', 'Apoyo Asistencial', 'Orientacion y Vigilancia'),
+    ('125 SERVICIOS GENER', 'Apoyo Asistencial', 'Servicios Generales'),
+    ('126 SUBGERENCIA DE', 'Apoyo Asistencial', 'Subgencia de Salud'),
+    ('129 ADMISIONES', 'Apoyo Asistencial', 'Admisiones'),
+    ('201 ATENCION AL USU', 'Apoyo Asistencial', 'Atencion al Usuario'),
+    ('202 COORDINACION MU', 'Apoyo Asistencial', 'Coordinacion de Municipios'),
+    ('207 AUDITORIA MEDIC', 'Apoyo Asistencial', 'Auditoria Medica'),
+    ('301 MEDICINA GENERA', 'Consulta Externa', 'Medicina General'),
+    ('302 PROMOCION Y PRE', 'Consulta Externa', 'Promocion y Mantenimiento'),
+    ('303 CRONICOS', 'Consulta Externa', 'Cronicos'),
+    ('307 ODONTOLOGIA', 'Consulta Externa', 'Odontologia'),
+    ('308 SALUD OCUPACION', 'Consulta Externa', 'Salud Ocupacional'),
+    ('311 CITAS MEDICAS', 'Apoyo Asistencial', 'Citas Medicas'),
+    ('312 EPIDEMIOLOGIA', 'Apoyo Asistencial', 'Vigilancia Epidemiologica'),
+    ('314 SALUD MENTAL', 'Consulta Externa', 'Salud Mental'),
+    ('315 SEGURIDAD DEL P', 'Apoyo Asistencial', 'Seguridad del Paciente'),
+    ('316 SERVICIO FARMAC', 'Apoyo Asistencial', 'Servicio Farmaceutico'),
+    ('321 TERAPIA ONCOLOG', 'Apoyo Terapeutico', 'Terapias Oncologicas'),
+    ('323 ECIS PyM', 'Consulta Externa', 'ECIS'),
+    ('401 HOSPITALIZACION', 'Hospitalizacion', 'Hospitalizacion'),
+    ('402 QUIROFANO', 'Quirofano', 'Quirofano'),
+    ('403 UCIA', 'Hospitalizacion', 'Uci Adultos'),
+    ('404 UCIN', 'Hospitalizacion', 'Uci Neonatal'),
+    ('407 LAVANDERIA', 'Apoyo Asistencial', 'Lavanderia'),
+    ('408 URGENCIAS', 'Urgencias', 'Urgencias'),
+    ('501 LABORATORIO', 'Apoyo Diagnostico', 'Laboratorio Clinico'),
+    ('502 IMAGENOLOGIA', 'Apoyo Diagnostico', 'Imagenologia'),
+    ('305 MEDICINA ESPECI', 'Consulta Externa', 'Medicina Especializada'),
+    ('1201 MAGISTERIO PASTO', 'Sede', 'Pasto'),
+    ('1202 MAGISTERIO TUMACO', 'Sede', 'Tumaco'),
+    ('1203 MAGISTERIO IPIALES', 'Sede', 'Ipiales'),
+    ('1204 MAGISTERIO TUQUERRES', 'Sede', 'Tuquerres'),
+    ('1205 MAGISTERIO LA UNION', 'Sede', 'La Union'),
+    ('1210 MAGISTERIO BARBACOAS', 'Sede', 'Barbacoas'),
+    ('1219 MAGISTERIO CUMBAL', 'Sede', 'Cumbal'),
+    ('1221 MAGISTERIO EL CHARCO', 'Sede', 'El Charco'),
+    ('1225 MAGISTERIO EL TAMBO', 'Sede', 'El Tambo'),
+    ('1233 MAGISTERIO LA CRUZ', 'Sede', 'La Cruz'),
+    ('1244 MAGISTERIO OLAYA', 'Sede', 'Olaya Herrera'),
+    ('1251 MAGISTERIO RICAURTE', 'Sede', 'Ricaurte'),
+    ('1253 MAGISTERIO SAMANIEGO', 'Sede', 'Samaniego'),
+    ('1256 MAGISTERIO SAN PABLO', 'Sede', 'San Pablo'),
+    ('1258 MAGISTERIO SANDONA', 'Sede', 'Sandona'),
+    ('1262 MAGISTERIO TAMINANGO', 'Sede', 'Taminango'),
+    ('1263 MAGISTERIO TANGUA', 'Sede', 'Tangua'),
+    ('1202 MAGISTERIO TUMACO        ', 'Sede', 'Tumaco'),
+    ('1203 MAGISTERIO IPIALES       ', 'Sede', 'Ipiales'),
+    ('1204 MAGISTERIO TUQUERRES     ', 'Sede', 'Tuquerres'),
+    ('1205 MAGISTERIO LA UNION      ', 'Sede', 'La Union'),
+    ('1206 MAGISTERIO ALBAN         ', 'Sede', 'San Jose de Alban'),
+    ('1210 MAGISTERIO BARBACOAS     ', 'Sede', 'Barbacoas'),
+    ('1211 MAGISTERIO BELEN         ', 'Sede', 'Belen'),
+    ('1214 MAGISTERIO GENOVA        ', 'Sede', 'Colon Genova'),
+    ('1219 MAGISTERIO CUMBAL        ', 'Sede', 'Cumbal'),
+    ('1221 MAGISTERIO EL CHARCO     ', 'Sede', 'El Charco'),
+    ('1224 MAGISTERIO EL TABLON     ', 'Sede', 'El Tablon'),
+    ('1225 MAGISTERIO EL TAMBO      ', 'Sede', 'El Tambo'),
+    ('1228 MAGISTERIO GUACHUCAL     ', 'Sede', 'Guachucal'),
+    ('1229 MAGISTERIO GUAITARILLA   ', 'Sede', 'Guaitarilla'),
+    ('1233 MAGISTERIO LA CRUZ       ', 'Sede', 'La Cruz'),
+    ('1236 MAGISTERIO LA TOLA       ', 'Sede', 'La Tola'),
+    ('1244 MAGISTERIO OLAYA         ', 'Sede', 'Olaya Herrera'),
+    ('1251 MAGISTERIO RICAURTE      ', 'Sede', 'Ricaurte'),
+    ('1253 MAGISTERIO SAMANIEGO     ', 'Sede', 'Samaniego'),
+    ('1254 MAGISTERIO SAN BERNARDO  ', 'Sede', 'San Bernardo'),
+    ('1256 MAGISTERIO SAN PABLO     ', 'Sede', 'San Pablo'),
+    ('1258 MAGISTERIO SANDONA       ', 'Sede', 'Sandona'),
+    ('1262 MAGISTERIO TAMINANGO     ', 'Sede', 'Taminango'),
+    ('1265 MAGISTERIO CALI          ', 'Sede', 'Cali'),
+    ('101 ALMACEN', 'Administrativo', 'Almacen'),
+    ('106 CONTRATACION', 'Administrativo', 'Contratacion'),
+    ('111 GERENCIA GENERA', 'Administrativo', 'Gerencia General'),
+    ('115 HISTORIAS CLINI', 'Administrativo', 'Historias Clinicas'),
+    ('120 SSST (INTERNO)', 'Administrativo', 'SSST Interno'),
+    ('124 ORIENTACIÓN Y V', 'Administrativo', 'Orientacion y Vigilancia'),
+    ('201 ATENCION AL USU', 'Administrativo', 'Atencion al Usuario'),
+    ('203 CUENTAS MEDICAS', 'Administrativo', 'Cuentas Medicas'),
+    ('205       REFERENCIA Y CO', 'Administrativo', 'Referencia y Contrarreferencia'),
+    ('206       REGISTRO Y CONT', 'Administrativo', 'Registro y Control'),
+    ('302 PROMOCION Y PRE', 'Consulta Externa', 'Promocion y Mantenimiento'),
+    ('312 EPIDEMIOLOGIA', 'Consulta Externa', 'Vigilancia Epidemiologica'),
+    ('313 PROGRAMA IAMI -', 'Consulta Externa', 'Programa IAMI'),
+    ('321 TERAPIA ONCOLOG', 'Apoyo Terapeutico', 'Terapias Oncologicas'),
+    ('322       TERAPIA RESPIRA', 'Apoyo Terapeutico', 'Terapia Fisica'),
+    ('404 UCIN', 'Hospitalizacion', 'Uci Neonatal'),
+    ('409       ATENCION DOMICI', 'Hospitalizacion', 'Hospitalizacion Domiciliaria'),
+    ('305 MEDICINA ESPECI', 'Consulta Externa', 'Medicina Especializada'),
+    ('302 PROMOCION Y PRE', 'Consulta Externa', 'Promocion y Mantenimiento'),
+    ('409       ATENCION DOMICI', 'Hospitalizacion', 'Hospitalizacion Domiciliaria'),
+    ('310       AUDIOLOGIA     ', 'Apoyo Terapeutico', 'Audiologia'),
+    ('AMBULANCIA', 'Ambulancia', 'Ambulancia'),
+    ('201 ATENCION AL USU', 'Administrativo', 'Atencion al Usuario'),
+]
+nuevos_cc = (
+    pd.DataFrame(datos_cc, columns=["C. DE COSTOS", "CLASIFICACION", "C_correccion"])
+    .drop_duplicates(subset=["C. DE COSTOS"], keep="last")
+)
 
 # ── Procesamiento del dataframe ───────────────────────────────────────────────
-df = df_raw.merge(nuevos_cc, on="C. DE COSTOS", how="left")
+df = df_raw.merge(nuevos_cc, on="C. DE COSTOS", how="left", validate="many_to_one")
 df["FECHA"]  = pd.to_datetime(df["FECHA"], format="%d/%m/%Y")
 df["mes"]    = df["FECHA"].dt.month_name()
 df["Mes"]    = df["FECHA"].dt.month
@@ -117,19 +212,24 @@ df["Año"]    = df["FECHA"].dt.year
 
 años_disponibles  = sorted(df["Año"].unique())
 meses_disponibles = sorted(df["Mes"].unique())
+cc_disponibles    = sorted(df["C_correccion"].dropna().unique())
 
 MESES_ES = {
     1:"Enero", 2:"Febrero", 3:"Marzo", 4:"Abril", 5:"Mayo", 6:"Junio",
     7:"Julio", 8:"Agosto", 9:"Septiembre", 10:"Octubre", 11:"Noviembre", 12:"Diciembre",
 }
-df["MesNombre"] = df["Mes"].map(MESES_ES)
+df["MesNombre"] = pd.Categorical(
+    df["Mes"].map(MESES_ES),
+    categories=list(MESES_ES.values()),
+    ordered=True,
+)
 
 # ── Título y filtros globales ─────────────────────────────────────────────────
 st.title("📋 Nómina")
 
 with st.container(border=True):
     st.subheader("🔎 Filtros globales")
-    fc1, fc2 = st.columns(2)
+    fc1, fc2, fc3 = st.columns(3)
     with fc1:
         sel_años = st.multiselect(
             "Filtrar por Año", años_disponibles,
@@ -140,12 +240,19 @@ with st.container(border=True):
             "Filtrar por Mes", meses_disponibles,
             format_func=lambda x: MESES_ES[x], key="nom_meses"
         )
+    with fc3:
+        sel_cc = st.multiselect(
+            "Filtrar por Centro de Costo", cc_disponibles,
+            key="nom_cc"
+        )
 
 df_f = df.copy()
 if sel_años:
     df_f = df_f[df_f["Año"].isin(sel_años)]
 if sel_meses:
     df_f = df_f[df_f["Mes"].isin(sel_meses)]
+if sel_cc:
+    df_f = df_f[df_f["C_correccion"].isin(sel_cc)]
 
 if df_f.empty:
     st.warning("No hay datos con los filtros seleccionados.")
@@ -200,7 +307,7 @@ for i, año in enumerate(años_m):
 # ── Evolución mensual comparativa ─────────────────────────────────────────────
 st.subheader("📈 Comportamiento de Nómina mensual por Año")
 
-evol = df_f.groupby(["Año", "Mes", "MesNombre"]).agg(
+evol = df_f.groupby(["Año", "Mes", "MesNombre"], observed=True).agg(
     Empleados=("GRAN TOTAL", "count"),
     Total=("GRAN TOTAL", "sum"),
 ).reset_index().sort_values(["Año", "Mes"])
@@ -219,9 +326,9 @@ with c1:
 
 with c2:
     fig2 = px.bar(
-        evol, x="Mes", y="Empleados", color="Año",
+        evol, x="Mes", y="Empleados", color=evol["Año"].astype(str),
         barmode="group",
-        labels={"Empleados": "N° Empleados", "Mes": "Mes"},
+        labels={"Empleados": "N° Empleados", "Mes": "Mes", "color": "Año"},
         title="Empleados por Mes y Año",
         color_discrete_sequence=px.colors.qualitative.Bold,
     )
@@ -231,7 +338,7 @@ with c2:
 # Tabla resumen mensual
 with st.expander("📋 Tabla resumen mensual"):
     td_resumen = df_f.pivot_table(
-        index="MesNombre", columns="Año", values="GRAN TOTAL", aggfunc=["sum", "count"]
+        index="MesNombre", columns="Año", values="GRAN TOTAL", aggfunc=["sum", "count"], observed=True
     )
     td_resumen.columns = [f"{aggfunc.capitalize()} {año}" for aggfunc, año in td_resumen.columns]
     st.dataframe(td_resumen.style.format("{:,.0f}"), use_container_width=True)
@@ -280,7 +387,7 @@ for clasificacion_label, mask_val in [
         )
         st.plotly_chart(fig_det, use_container_width=True)
 
-        td_det = sub.pivot_table(index="C_correccion", columns=["Año", "MesNombre"], values="GRAN TOTAL", aggfunc="sum")
+        td_det = sub.pivot_table(index="C_correccion", columns=["Año", "MesNombre"], values="GRAN TOTAL", aggfunc="sum", observed=True)
         td_det["Total"] = td_det.sum(axis=1)
         st.dataframe(td_det.style.format("{:,.0f}"), use_container_width=True)
 
@@ -291,11 +398,13 @@ grafica_x_cc = df_f.groupby(["C_correccion", "Año", "Mes"]).agg(
     Empleados=("GRAN TOTAL", "count"),
     Total=("GRAN TOTAL", "sum"),
 ).reset_index()
+grafica_x_cc["Tamano"] = grafica_x_cc["Total"].abs()
 
 fig_cc = px.scatter(
     grafica_x_cc,
-    x="Empleados", y="Total", size="Total",
+    x="Empleados", y="Total", size="Tamano",
     color="Año", hover_name="C_correccion",
+    hover_data={"Tamano": False},
     size_max=60,
     title="Dispersión: Empleados vs Total Nómina por CC y Año",
     labels={"Total": "Total Nómina ($)"},
@@ -338,7 +447,7 @@ with cg1:
 
 with cg2:
     td_cargos = df_cargos.pivot_table(
-        index="CORRECCION", columns=["Año", "MesNombre"], values="GRAN TOTAL", aggfunc="sum"
+        index="CORRECCION", columns=["Año", "MesNombre"], values="GRAN TOTAL", aggfunc="sum", observed=True
     )
     td_cargos["Total"] = td_cargos.sum(axis=1)
     with st.expander("📋 Tabla de Nómina por Cargos"):
@@ -370,8 +479,9 @@ with ma_col2:
 mes_ant_num = obtener_mes_anterior(sel_mes_mov)
 año_ant     = obtener_año_anterior(sel_año_mov, sel_mes_mov)
 
-df_actual   = df[( df["Año"] == sel_año_mov) & (df["Mes"] == sel_mes_mov)]
-df_anterior = df[(df["Año"] == año_ant)      & (df["Mes"] == mes_ant_num)]
+df_mov      = df[df["C_correccion"].isin(sel_cc)] if sel_cc else df
+df_actual   = df_mov[(df_mov["Año"] == sel_año_mov) & (df_mov["Mes"] == sel_mes_mov)]
+df_anterior = df_mov[(df_mov["Año"] == año_ant)      & (df_mov["Mes"] == mes_ant_num)]
 
 st.info(
     f"Comparando **{MESES_ES[sel_mes_mov]} {sel_año_mov}** "
@@ -523,7 +633,7 @@ st.plotly_chart(fig_pv, use_container_width=True)
 # ── Comparativo interanual resumen ────────────────────────────────────────────
 if len(años_m) >= 2:
     st.subheader("🆚 Comparativo Interanual")
-    comp = df_f.groupby(["Año", "MesNombre", "Mes"])["GRAN TOTAL"].agg(
+    comp = df_f.groupby(["Año", "MesNombre", "Mes"], observed=True)["GRAN TOTAL"].agg(
         Total="sum", Empleados="count"
     ).reset_index().sort_values(["Año", "Mes"])
 
@@ -540,7 +650,7 @@ if len(años_m) >= 2:
     with st.expander("📋 Tabla comparativa interanual"):
         pivot_comp = df_f.pivot_table(
             index="MesNombre", columns="Año", values="GRAN TOTAL",
-            aggfunc="sum", fill_value=0
+            aggfunc="sum", fill_value=0, observed=True
         )
         año_cols = sorted(pivot_comp.columns)
         # Calcular variación entre años consecutivos
@@ -551,3 +661,106 @@ if len(años_m) >= 2:
                 (pivot_comp[a_curr_c] - pivot_comp[a_prev_c]) / pivot_comp[a_prev_c].replace(0, np.nan) * 100
             ).round(1)
         st.dataframe(pivot_comp.style.format("{:,.0f}"), use_container_width=True)
+
+    # ── Comparativo interanual por Centro de Costo ────────────────────────────
+    st.subheader("🏢 Comparativo Interanual por Centro de Costo")
+
+    total_cc_unicos = df_f["C_correccion"].dropna().nunique()
+    opciones_top = [f"Top {k}" for k in range(15, total_cc_unicos, 15)]
+    opciones_top.append("Todos (100%)")
+
+    meses_cc_disp = sorted(df_f["Mes"].unique())
+
+    ctrl_c1, ctrl_c2 = st.columns(2)
+    with ctrl_c1:
+        sel_meses_cc = st.multiselect(
+            "Mes(es) a comparar (vacío = todos los meses)",
+            meses_cc_disp,
+            default=[meses_cc_disp[-1]] if meses_cc_disp else [],
+            format_func=lambda x: MESES_ES[x],
+            key="cc_comp_meses",
+        )
+    with ctrl_c2:
+        sel_top_cc = st.selectbox(
+            "Cantidad de Centros de Costo en gráficos",
+            opciones_top,
+            index=0,
+            key="cc_comp_top",
+        )
+
+    df_cc_comp = df_f[df_f["Mes"].isin(sel_meses_cc)] if sel_meses_cc else df_f
+    cc_agg = (
+        df_cc_comp.groupby(["C_correccion", "Año"], observed=True)["GRAN TOTAL"]
+        .agg(Valor="sum", Trabajadores="count")
+        .reset_index()
+    )
+
+    top_n = None if sel_top_cc == "Todos (100%)" else int(sel_top_cc.replace("Top ", ""))
+
+    def _preparar_orden_y_tabla(df_agg, col_metrica, label_var):
+        pivot = df_agg.pivot_table(
+            index="C_correccion", columns="Año", values=col_metrica,
+            aggfunc="sum", fill_value=0, observed=True,
+        )
+        años_ord = sorted(pivot.columns)
+        if años_ord:
+            pivot = pivot.sort_values(by=años_ord[-1], ascending=False)
+        orden_cc = list(pivot.index)
+        fmt = {col: "{:,.0f}" for col in pivot.columns}
+        for j in range(1, len(años_ord)):
+            a_prev_c = años_ord[j - 1]
+            a_curr_c = años_ord[j]
+            col_diff = f"{label_var} {a_prev_c}→{a_curr_c}"
+            col_pct = f"Var% {a_prev_c}→{a_curr_c}"
+            pivot[col_diff] = pivot[a_curr_c] - pivot[a_prev_c]
+            pivot[col_pct] = (
+                (pivot[a_curr_c] - pivot[a_prev_c])
+                / pivot[a_prev_c].replace(0, np.nan)
+                * 100
+            ).round(1)
+            fmt[col_diff] = "{:+,.0f}"
+            fmt[col_pct] = "{:+.1f}%"
+        return pivot, orden_cc, fmt
+
+    pivot_val, orden_val, fmt_val = _preparar_orden_y_tabla(cc_agg, "Valor", "Var ($)")
+    pivot_trab, orden_trab, fmt_trab = _preparar_orden_y_tabla(cc_agg, "Trabajadores", "Var")
+
+    cc_val_plot = cc_agg[cc_agg["C_correccion"].isin(orden_val[:top_n] if top_n else orden_val)].copy()
+    cc_trab_plot = cc_agg[cc_agg["C_correccion"].isin(orden_trab[:top_n] if top_n else orden_trab)].copy()
+
+    etiqueta_periodo = ", ".join(MESES_ES[m] for m in sorted(sel_meses_cc)) if sel_meses_cc else "Todos los meses"
+
+    col_val, col_trab = st.columns(2)
+    with col_val:
+        st.markdown(f"##### 💰 Valor por Centro de Costo ({etiqueta_periodo})")
+        orden_y_val = (orden_val[:top_n] if top_n else orden_val)[::-1]
+        fig_cc_val = px.bar(
+            cc_val_plot,
+            x="Valor", y="C_correccion", color=cc_val_plot["Año"].astype(str),
+            barmode="group", orientation="h",
+            category_orders={"C_correccion": orden_y_val},
+            labels={"Valor": "Total Nómina ($)", "C_correccion": "Centro de Costo", "color": "Año"},
+            title=f"Valor Nómina por CC ({sel_top_cc} — {etiqueta_periodo})",
+            color_discrete_sequence=px.colors.qualitative.Bold,
+            height=max(450, len(orden_y_val) * 28),
+        )
+        st.plotly_chart(fig_cc_val, use_container_width=True)
+        with st.expander(f"📋 Tabla Valor por Centro de Costo ({etiqueta_periodo})"):
+            st.dataframe(pivot_val.style.format(fmt_val, na_rep="N/A"), use_container_width=True)
+
+    with col_trab:
+        st.markdown(f"##### 👥 Trabajadores por Centro de Costo ({etiqueta_periodo})")
+        orden_y_trab = (orden_trab[:top_n] if top_n else orden_trab)[::-1]
+        fig_cc_trab = px.bar(
+            cc_trab_plot,
+            x="Trabajadores", y="C_correccion", color=cc_trab_plot["Año"].astype(str),
+            barmode="group", orientation="h",
+            category_orders={"C_correccion": orden_y_trab},
+            labels={"Trabajadores": "N° Trabajadores", "C_correccion": "Centro de Costo", "color": "Año"},
+            title=f"Trabajadores por CC ({sel_top_cc} — {etiqueta_periodo})",
+            color_discrete_sequence=px.colors.qualitative.Bold,
+            height=max(450, len(orden_y_trab) * 28),
+        )
+        st.plotly_chart(fig_cc_trab, use_container_width=True)
+        with st.expander(f"📋 Tabla Trabajadores por Centro de Costo ({etiqueta_periodo})"):
+            st.dataframe(pivot_trab.style.format(fmt_trab, na_rep="N/A"), use_container_width=True)
