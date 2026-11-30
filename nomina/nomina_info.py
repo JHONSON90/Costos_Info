@@ -272,6 +272,14 @@ def metrica_comparativa(label_base, valor_actual, valor_anterior, formato="$"):
 # ── Métricas generales ────────────────────────────────────────────────────────
 st.subheader("📊 Indicadores Generales")
 
+INCREMENTO_SMLMV = {
+    2022: 10.07,
+    2023: 16.00,
+    2024: 12.07,
+    2025: 9.50,
+    2026: 23.00,
+}
+
 # Construir métricas por año
 metricas_por_año = {}
 for año in sorted(df_f["Año"].unique()):
@@ -297,12 +305,31 @@ for i, año in enumerate(años_m):
     prom_m_val,  prom_m_d  = metrica_comparativa("Prom/mes",        m["promedio_m"],  mp.get("promedio_m", 0))
     trab_val,    trab_d    = metrica_comparativa("Trabajadores",    m["trabajadores"], mp.get("trabajadores", 0))
 
+    inc_sm      = INCREMENTO_SMLMV.get(int(año))
+    valor_smlmv = f"{inc_sm:.2f}%" if inc_sm is not None else "N/D"
+    delta_smlmv = None
+    prom_prev   = mp.get("promedio_t", 0)
+    if (
+        inc_sm is not None
+        and a_prev is not None
+        and int(a_prev) == int(año) - 1
+        and prom_prev
+        and pd.notna(prom_prev)
+        and pd.notna(m["promedio_t"])
+    ):
+        var_prom_t  = ((m["promedio_t"] - prom_prev) / abs(prom_prev)) * 100
+        brecha_pp   = var_prom_t - inc_sm
+        if abs(brecha_pp) < 0.005:
+            brecha_pp = 0.0
+        delta_smlmv = f"{brecha_pp:+.2f} pp vs SMLMV"
+
     st.markdown(f"##### 📅 Año **{año}**")
-    c1, c2, c3, c4 = st.columns(4)
+    c1, c2, c3, c4, c5 = st.columns(5)
     c1.metric(f"Total Nómina {año}",      total_val,  total_d  if a_prev else None, border=True)
     c2.metric(f"Prom/Trabajador {año}",   prom_t_val, prom_t_d if a_prev else None, border=True)
     c3.metric(f"Prom Mensual {año}",      prom_m_val, prom_m_d if a_prev else None, border=True)
     c4.metric(f"Trabajadores/Mes {año}",  f"{m['trabajadores']:,.0f}", trab_d if a_prev else None, border=True)
+    c5.metric(f"Inc. Salario Mín. {año}", valor_smlmv, delta=delta_smlmv, delta_color="normal", border=True)
 
 # ── Evolución mensual comparativa ─────────────────────────────────────────────
 st.subheader("📈 Comportamiento de Nómina mensual por Año")
@@ -688,79 +715,195 @@ if len(años_m) >= 2:
             key="cc_comp_top",
         )
 
-    df_cc_comp = df_f[df_f["Mes"].isin(sel_meses_cc)] if sel_meses_cc else df_f
-    cc_agg = (
-        df_cc_comp.groupby(["C_correccion", "Año"], observed=True)["GRAN TOTAL"]
-        .agg(Valor="sum", Trabajadores="count")
+    df_cc_comp = (df_f[df_f["Mes"].isin(sel_meses_cc)] if sel_meses_cc else df_f).copy()
+
+    # Normalizar CEDULA preservando nulos reales (limpia espacios y sufijo .0 de floats)
+    ced_norm = (
+        df_cc_comp["CEDULA"]
+        .astype(str)
+        .str.strip()
+        .str.replace(r"\.0+$", "", regex=True)
+    )
+    df_cc_comp["CEDULA"] = ced_norm.where(
+        df_cc_comp["CEDULA"].notna()
+        & ~ced_norm.str.lower().isin(["", "nan", "none", "<na>"]),
+        np.nan,
+    )
+
+    # Cobertura real de meses por año para transparentar períodos asimétricos
+    meses_por_año = (
+        df_cc_comp.groupby("Año", observed=True)["Mes"]
+        .nunique()
+        .sort_index()
+        .to_dict()
+    )
+    if meses_por_año:
+        resumen_meses = " | ".join(
+            f"{año} ({n} {'mes' if n == 1 else 'meses'})"
+            for año, n in meses_por_año.items()
+        )
+        st.caption(f"Meses comparados: {resumen_meses}")
+
+    # Paso 1: Dotación única y valor mensual por CC (evita duplicados intra-mes por CEDULA)
+    cc_mensual = (
+        df_cc_comp.groupby(["C_correccion", "Año", "Mes"], observed=True)
+        .agg(
+            Valor_mes=("GRAN TOTAL", "sum"),
+            Trab_mes=("CEDULA", "nunique"),
+        )
         .reset_index()
     )
 
-    top_n = None if sel_top_cc == "Todos (100%)" else int(sel_top_cc.replace("Top ", ""))
-
-    def _preparar_orden_y_tabla(df_agg, col_metrica, label_var):
-        pivot = df_agg.pivot_table(
-            index="C_correccion", columns="Año", values=col_metrica,
-            aggfunc="sum", fill_value=0, observed=True,
+    # Paso 2: Consolidación anual por CC (Opción A: promedio sobre meses activos del CC)
+    cc_agg = (
+        cc_mensual.groupby(["C_correccion", "Año"], observed=True)
+        .agg(
+            Valor=("Valor_mes", "sum"),
+            Trabajadores=("Trab_mes", "mean"),
+            Personas_Mes=("Trab_mes", "sum"),
+            Meses_Activos=("Mes", "nunique"),
         )
-        años_ord = sorted(pivot.columns)
-        if años_ord:
-            pivot = pivot.sort_values(by=años_ord[-1], ascending=False)
-        orden_cc = list(pivot.index)
-        fmt = {col: "{:,.0f}" for col in pivot.columns}
-        for j in range(1, len(años_ord)):
-            a_prev_c = años_ord[j - 1]
-            a_curr_c = años_ord[j]
-            col_diff = f"{label_var} {a_prev_c}→{a_curr_c}"
-            col_pct = f"Var% {a_prev_c}→{a_curr_c}"
-            pivot[col_diff] = pivot[a_curr_c] - pivot[a_prev_c]
-            pivot[col_pct] = (
-                (pivot[a_curr_c] - pivot[a_prev_c])
-                / pivot[a_prev_c].replace(0, np.nan)
-                * 100
-            ).round(1)
-            fmt[col_diff] = "{:+,.0f}"
-            fmt[col_pct] = "{:+.1f}%"
-        return pivot, orden_cc, fmt
+        .reset_index()
+    )
+    cc_agg["Trabajadores"] = np.ceil(cc_agg["Trabajadores"]).astype(int)
+    cc_agg["Costo_Trab_Mes"] = np.where(
+        cc_agg["Personas_Mes"] > 0,
+        cc_agg["Valor"] / cc_agg["Personas_Mes"],
+        0.0,
+    )
+    cc_agg["Año_str"] = cc_agg["Año"].astype(str)
 
-    pivot_val, orden_val, fmt_val = _preparar_orden_y_tabla(cc_agg, "Valor", "Var ($)")
-    pivot_trab, orden_trab, fmt_trab = _preparar_orden_y_tabla(cc_agg, "Trabajadores", "Var")
+    if cc_agg.empty:
+        st.info("No hay datos por Centro de Costo para los meses seleccionados.")
+    else:
+        años_ord_comp = sorted(cc_agg["Año"].unique())
+        años_str_ord = [str(a) for a in años_ord_comp]
+        paleta_bold = px.colors.qualitative.Bold
+        color_map_años = {
+            str(a): paleta_bold[i % len(paleta_bold)]
+            for i, a in enumerate(años_ord_comp)
+        }
 
-    cc_val_plot = cc_agg[cc_agg["C_correccion"].isin(orden_val[:top_n] if top_n else orden_val)].copy()
-    cc_trab_plot = cc_agg[cc_agg["C_correccion"].isin(orden_trab[:top_n] if top_n else orden_trab)].copy()
+        top_n = None if sel_top_cc == "Todos (100%)" else int(sel_top_cc.replace("Top ", ""))
 
-    etiqueta_periodo = ", ".join(MESES_ES[m] for m in sorted(sel_meses_cc)) if sel_meses_cc else "Todos los meses"
+        def _preparar_orden_y_tabla(df_agg, col_metrica, label_var, decimales=0):
+            pivot = df_agg.pivot_table(
+                index="C_correccion", columns="Año", values=col_metrica,
+                aggfunc="sum", fill_value=0, observed=True,
+            )
+            años_ord = sorted(pivot.columns)
+            if años_ord:
+                pivot = pivot.sort_values(by=años_ord[-1], ascending=False)
+            orden_cc = list(pivot.index)
+            fmt_base = f"{{:,.{decimales}f}}"
+            fmt_sign = f"{{:+,.{decimales}f}}"
+            fmt = {col: fmt_base for col in pivot.columns}
+            for j in range(1, len(años_ord)):
+                a_prev_c = años_ord[j - 1]
+                a_curr_c = años_ord[j]
+                col_diff = f"{label_var} {a_prev_c}→{a_curr_c}"
+                col_pct = f"Var% {a_prev_c}→{a_curr_c}"
+                pivot[col_diff] = pivot[a_curr_c] - pivot[a_prev_c]
+                pivot[col_pct] = (
+                    (pivot[a_curr_c] - pivot[a_prev_c])
+                    / pivot[a_prev_c].replace(0, np.nan)
+                    * 100
+                ).round(1)
+                fmt[col_diff] = fmt_sign
+                fmt[col_pct] = "{:+.1f}%"
+            return pivot, orden_cc, fmt
 
-    col_val, col_trab = st.columns(2)
-    with col_val:
-        st.markdown(f"##### 💰 Valor por Centro de Costo ({etiqueta_periodo})")
-        orden_y_val = (orden_val[:top_n] if top_n else orden_val)[::-1]
-        fig_cc_val = px.bar(
-            cc_val_plot,
-            x="Valor", y="C_correccion", color=cc_val_plot["Año"].astype(str),
-            barmode="group", orientation="h",
-            category_orders={"C_correccion": orden_y_val},
-            labels={"Valor": "Total Nómina ($)", "C_correccion": "Centro de Costo", "color": "Año"},
-            title=f"Valor Nómina por CC ({sel_top_cc} — {etiqueta_periodo})",
-            color_discrete_sequence=px.colors.qualitative.Bold,
-            height=max(450, len(orden_y_val) * 28),
+        es_un_mes = len(sel_meses_cc) == 1
+        dec_trab = 0
+        label_trab = "N° Trabajadores" if es_un_mes else "Prom. Trabajadores / Mes"
+        fmt_x_trab = ":,.0f"
+
+        pivot_val, orden_val, fmt_val = _preparar_orden_y_tabla(
+            cc_agg, "Valor", "Var ($)", decimales=0
         )
-        st.plotly_chart(fig_cc_val, use_container_width=True)
-        with st.expander(f"📋 Tabla Valor por Centro de Costo ({etiqueta_periodo})"):
-            st.dataframe(pivot_val.style.format(fmt_val, na_rep="N/A"), use_container_width=True)
-
-    with col_trab:
-        st.markdown(f"##### 👥 Trabajadores por Centro de Costo ({etiqueta_periodo})")
-        orden_y_trab = (orden_trab[:top_n] if top_n else orden_trab)[::-1]
-        fig_cc_trab = px.bar(
-            cc_trab_plot,
-            x="Trabajadores", y="C_correccion", color=cc_trab_plot["Año"].astype(str),
-            barmode="group", orientation="h",
-            category_orders={"C_correccion": orden_y_trab},
-            labels={"Trabajadores": "N° Trabajadores", "C_correccion": "Centro de Costo", "color": "Año"},
-            title=f"Trabajadores por CC ({sel_top_cc} — {etiqueta_periodo})",
-            color_discrete_sequence=px.colors.qualitative.Bold,
-            height=max(450, len(orden_y_trab) * 28),
+        pivot_trab, orden_trab, fmt_trab = _preparar_orden_y_tabla(
+            cc_agg, "Trabajadores", "Var", decimales=dec_trab
         )
-        st.plotly_chart(fig_cc_trab, use_container_width=True)
-        with st.expander(f"📋 Tabla Trabajadores por Centro de Costo ({etiqueta_periodo})"):
-            st.dataframe(pivot_trab.style.format(fmt_trab, na_rep="N/A"), use_container_width=True)
+
+        # Agregar Costo Prom./Trab-Mes por año a la tabla de Trabajadores sin alterar su ordenamiento
+        pivot_costo_trab = cc_agg.pivot_table(
+            index="C_correccion", columns="Año", values="Costo_Trab_Mes",
+            aggfunc="mean", fill_value=np.nan, observed=True,
+        )
+        for año in años_ord_comp:
+            col_costo = f"Costo/Trab {año}"
+            if año in pivot_costo_trab.columns:
+                pivot_trab[col_costo] = pivot_costo_trab[año].reindex(
+                    pivot_trab.index, fill_value=np.nan
+                )
+            else:
+                pivot_trab[col_costo] = np.nan
+            fmt_trab[col_costo] = "${:,.0f}"
+
+        cc_val_plot = cc_agg[cc_agg["C_correccion"].isin(orden_val[:top_n] if top_n else orden_val)].copy()
+        cc_trab_plot = cc_agg[cc_agg["C_correccion"].isin(orden_trab[:top_n] if top_n else orden_trab)].copy()
+        cc_val_plot["Año_str"] = cc_val_plot["Año"].astype(str)
+        cc_trab_plot["Año_str"] = cc_trab_plot["Año"].astype(str)
+
+        etiqueta_periodo = ", ".join(MESES_ES[m] for m in sorted(sel_meses_cc)) if sel_meses_cc else "Todos los meses"
+
+        col_val, col_trab = st.columns(2)
+        with col_val:
+            st.markdown(f"##### 💰 Valor por Centro de Costo ({etiqueta_periodo})")
+            orden_y_val = orden_val[:top_n] if top_n else orden_val
+            fig_cc_val = px.bar(
+                cc_val_plot,
+                x="Valor", y="C_correccion", color="Año_str",
+                barmode="group", orientation="h",
+                category_orders={"C_correccion": orden_y_val, "Año_str": años_str_ord},
+                color_discrete_map=color_map_años,
+                custom_data=["Meses_Activos", "Costo_Trab_Mes"],
+                labels={"Valor": "Total Nómina ($)", "C_correccion": "Centro de Costo", "Año_str": "Año"},
+                title=f"Valor Nómina por CC ({sel_top_cc} — {etiqueta_periodo})",
+                height=max(450, len(orden_y_val) * 28),
+            )
+            fig_cc_val.for_each_trace(
+                lambda t: t.update(
+                    hovertemplate=(
+                        "<b>%{y}</b><br>"
+                        f"Año: {t.name}<br>"
+                        "Total Nómina: $%{x:,.0f}<br>"
+                        "Meses con nómina: %{customdata[0]:,.0f}<br>"
+                        "Costo Prom./Trab-Mes: $%{customdata[1]:,.0f}"
+                        "<extra></extra>"
+                    )
+                )
+            )
+            st.plotly_chart(fig_cc_val, use_container_width=True)
+            with st.expander(f"📋 Tabla Valor por Centro de Costo ({etiqueta_periodo})"):
+                st.dataframe(pivot_val.style.format(fmt_val, na_rep="N/A"), use_container_width=True)
+
+        with col_trab:
+            st.markdown(f"##### 👥 {label_trab} por Centro de Costo ({etiqueta_periodo})")
+            orden_y_trab = orden_trab[:top_n] if top_n else orden_trab
+            fig_cc_trab = px.bar(
+                cc_trab_plot,
+                x="Trabajadores", y="C_correccion", color="Año_str",
+                barmode="group", orientation="h",
+                category_orders={"C_correccion": orden_y_trab, "Año_str": años_str_ord},
+                color_discrete_map=color_map_años,
+                custom_data=["Meses_Activos", "Costo_Trab_Mes"],
+                labels={"Trabajadores": label_trab, "C_correccion": "Centro de Costo", "Año_str": "Año"},
+                title=f"{label_trab} por CC ({sel_top_cc} — {etiqueta_periodo})",
+                height=max(450, len(orden_y_trab) * 28),
+            )
+            fig_cc_trab.for_each_trace(
+                lambda t: t.update(
+                    hovertemplate=(
+                        "<b>%{y}</b><br>"
+                        f"Año: {t.name}<br>"
+                        f"{label_trab}: %{{x{fmt_x_trab}}}<br>"
+                        "Meses con nómina: %{customdata[0]:,.0f}<br>"
+                        "Costo Prom./Trab-Mes: $%{customdata[1]:,.0f}"
+                        "<extra></extra>"
+                    )
+                )
+            )
+            st.plotly_chart(fig_cc_trab, use_container_width=True)
+            with st.expander(f"📋 Tabla {label_trab} por Centro de Costo ({etiqueta_periodo})"):
+                st.dataframe(pivot_trab.style.format(fmt_trab, na_rep="N/A"), use_container_width=True)
